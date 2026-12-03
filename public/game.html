@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, maximum-scale=1, minimum-scale=1, user-scalable=no"
+    >
+    <title>Strata</title>
+    <link rel="modulepreload" href="game.js">
+    <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+    :root {
+      --bg: #17130f;
+      --panel: #241d17;
+      --ink: #f3ead9;
+      --muted: #b0a08a;
+      --accent: #e9c46a;
+      --accent-ink: #231a08;
+      --line: rgba(243, 234, 217, 0.14);
+      --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+      --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    .app {
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+    .top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title {
+      font: 600 26px var(--serif);
+      letter-spacing: 0.02em;
+      margin: 0;
+    }
+    .meta {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      margin-left: auto;
+    }
+    .hint {
+      min-height: 2.6em;
+      font-size: 14px;
+      line-height: 1.3;
+      color: var(--muted);
+      transition: color 0.3s;
+    }
+    .hint.fresh {
+      color: var(--ink);
+    }
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+    .stage > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      display: block;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    button {
+      font: 600 15px var(--sans);
+      color: var(--ink);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 11px 18px;
+      min-height: 44px;
+      cursor: pointer;
+      transition:
+        transform 0.08s,
+        background 0.2s,
+        opacity 0.2s;
+    }
+    button:active {
+      transform: scale(0.96);
+    }
+    button:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+      margin-left: auto;
+      padding-inline: 26px;
+    }
+    .tools {
+      display: inline-flex;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .tools button {
+      border: 0;
+      min-height: 38px;
+      padding: 8px 14px;
+      background: transparent;
+    }
+    .tools button[aria-pressed='true'] {
+      background: var(--ink);
+      color: var(--bg);
+    }
+    .energy {
+      flex: 1;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .energy i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #c8743e, #e9c46a);
+      transition: width 0.15s;
+    }
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 12px;
+      transform: translate(-50%, -8px);
+      background: rgba(10, 8, 6, 0.9);
+      border: 1px solid var(--line);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity 0.2s,
+        transform 0.2s;
+      max-width: 94%;
+      text-align: center;
+      z-index: 30;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Result card: bottom sheet over the stage */
+    .card {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      width: min(520px, 100%);
+      transform: translate(-50%, 105%);
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+      border-radius: 20px 20px 0 0;
+      padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
+      transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.1);
+      z-index: 10;
+      box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.45);
+    }
+    .card.show {
+      transform: translate(-50%, 0);
+    }
+    .card h2 {
+      font: 600 24px var(--serif);
+      margin: 0 0 4px;
+    }
+    .card .sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 12px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat b {
+      display: block;
+      font: 600 22px var(--serif);
+    }
+    .stat span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .card .row {
+      display: flex;
+      gap: 10px;
+    }
+    .card .row button {
+      flex: 1;
+    }
+    .card .foot {
+      margin: 10px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.35;
+    }
+    .card .foot.cta {
+      color: var(--ink);
+    }
+    .grade {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 10px;
+      border-radius: 99px;
+      background: rgba(233, 196, 106, 0.16);
+      color: var(--accent);
+      font: 600 13px var(--sans);
+      vertical-align: middle;
+    }
+
+    /* How to play */
+    .top .help-btn {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      min-height: 32px;
+      padding: 0;
+      border-radius: 50%;
+      font: 700 15px var(--sans);
+      align-self: center;
+    }
+    .howto {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .howto.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .howto-box {
+      width: min(440px, 100%);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 20px;
+      transform: translateY(12px);
+      transition: transform 0.25s;
+    }
+    .howto.show .howto-box {
+      transform: none;
+    }
+    .howto h2 {
+      font: 600 22px var(--serif);
+      margin: 0 0 12px;
+    }
+    .howto ol {
+      margin: 0;
+      padding-left: 22px;
+      display: grid;
+      gap: 8px;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    .howto-goal {
+      margin: 14px 0 16px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(233, 196, 106, 0.14);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .howto-ok {
+      width: 100%;
+      margin: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card,
+      .toast {
+        transition: none;
+      }
+    }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="top">
+        <h1 class="title">Strata</h1>
+        <div class="meta" id="dayLabel"></div>
+      </div>
+      <div class="hint" id="hint">Surveying the site&hellip;</div>
+      <div class="stage">
+        <canvas id="cv" aria-label="Dig site. Drag to excavate."></canvas>
+        <div class="toast" id="toast" role="status"></div>
+      </div>
+      <div class="bar" id="digBar">
+        <div class="tools">
+          <button type="button" id="toolBrush" aria-pressed="true">
+            Brush
+          </button>
+          <button type="button" id="toolPick" aria-pressed="false">Pick</button>
+        </div>
+        <div class="energy" title="Stamina"><i id="energy"></i></div>
+        <button type="button" id="lift" class="primary">Lift</button>
+      </div>
+    </div>
+
+    <section class="card" id="card" aria-live="polite">
+      <h2>
+        <span id="cardTitle">Result</span><span class="grade" id="grade"></span>
+      </h2>
+      <p class="sub" id="cardSub"></p>
+      <div class="stats">
+        <div class="stat"><b id="stExposed">-</b><span>exposed</span></div>
+        <div class="stat"><b id="stIntact">-</b><span>intact</span></div>
+        <div class="stat"><b id="stStreak">-</b><span>day streak</span></div>
+      </div>
+      <div class="row">
+        <button type="button" id="share">Share result</button>
+        <button type="button" id="again">Dig again</button>
+      </div>
+      <p class="foot" id="crewLine"></p>
+      <p class="foot cta" id="commentLine">
+        Post your grade and where you found the shard in the comments.
+      </p>
+    </section>
+
+    <script src="game.js" type="module"></script>
+  </body>
+</html>
