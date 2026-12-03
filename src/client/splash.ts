@@ -63,9 +63,14 @@ head(dayKey0)
 const empty: BoardCell[] = Array.from({length: SHARDS}, () => ({
   recovered: false,
 }))
-requestAnimationFrame(() => draw(dayKey0, empty))
+// The placeholder must never paint over a board that already arrived.
+let haveBoard = false
+requestAnimationFrame(() => {
+  if (!haveBoard) draw(dayKey0, empty)
+})
 
 function show(init: InitRsp) {
+  haveBoard = true
   head(init.dayKey)
   draw(init.dayKey, init.board)
   const d = init.diggers

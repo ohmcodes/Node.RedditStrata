@@ -664,6 +664,7 @@ function drawBoard(now: number) {
   ctx.fillText(`${c.total} of ${SHARDS} shards recovered`, BOARD_W / 2, 198)
   drawLegend(208)
   if (gallery.length) {
+    ctx.textAlign = 'center' // drawLegend leaves it left-aligned
     ctx.fillStyle = 'rgba(243,234,217,0.55)'
     ctx.font = '5px system-ui, sans-serif'
     ctx.fillText('PAST DIGS', BOARD_W / 2, 226)
