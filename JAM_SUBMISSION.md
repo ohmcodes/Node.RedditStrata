@@ -116,6 +116,12 @@ Tip: comment your grade under the post before capturing 14, so the comment threa
 
 ## Video demo (30-60 seconds)
 
+Ready-made: `media/strata-demo.mp4` (41 s, 1080x1920, captioned, no audio), recorded from the
+local mock preview with `node tools/record-video.mjs` (needs the mock server and ffmpeg).
+Upload it to YouTube (unlisted is fine) and paste the link into the form.
+
+The shot list below is for recording your own version on Reddit itself.
+
 Record on a phone screen, then trim to about 50 seconds. Captions are enough, and voice is optional.
 
 | Time | Shot | Caption |
